@@ -1,0 +1,27 @@
+name: Publish SPUI 0.2.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-spui-0.2.0.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify the tested JAR and publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          jar='spui-0.2.0+26.3.jar'
+          gh api "repos/$GH_REPO/contents/dist/spui-0.2.0%2B26.3.jar?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > "$jar"
+          echo "f4ca7107e2eb0e43575c779438be588709d4e28372051251f50800bb012d927d  $jar" | sha256sum -c -
+          gh release create v0.2.0 "$jar" --target "$GITHUB_SHA" --title 'SPUI 0.2.0 — Minecraft 26.3' --notes 'Fabric · Minecraft 26.3 · Java 25 · Fabric Loader 0.19.5+
+
+          Download the JAR under Assets. Includes the SPUI icon and Minecraft 26.3 input fixes.
+
+          Скачайте JAR в разделе Assets. В сборку включены иконка SPUI и исправления ввода для Minecraft 26.3.'

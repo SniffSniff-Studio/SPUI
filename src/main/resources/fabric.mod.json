@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "spui",
+  "version": "0.1.0+26.3",
+  "name": "SniffSniff Studio UI",
+  "environment": "client",
+  "entrypoints": {"client": ["studio.sniffsniff.spui.Demo"]},
+  "license": "MIT",
+  "depends": {"fabricloader": ">=0.19.5", "minecraft": "26.3", "java": ">=25"}
+}

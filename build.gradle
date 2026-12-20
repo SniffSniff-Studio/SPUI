@@ -1,0 +1,38 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.17.21'
+}
+group = 'studio.sniffsniff'
+version = '0.1.0+26.3'
+repositories { mavenCentral() }
+dependencies {
+    minecraft 'com.mojang:minecraft:26.3'
+    implementation 'net.fabricmc:fabric-loader:0.19.5'
+    compileOnly 'net.fabricmc.fabric-api:fabric-api:0.165.0+26.3'
+    runtimeOnly 'net.fabricmc.fabric-api:fabric-api:0.165.0+26.3'
+}
+loom {
+    runs {
+        client {
+            vmArg '-Dspui.demo=true'
+            if (project.hasProperty('smoke')) vmArg '-Dspui.smoke=true'
+        }
+    }
+}
+java { withSourcesJar() }
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+tasks.register('uiTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'studio.sniffsniff.spui.UiTest'
+    enableAssertions = true
+}
+test {
+    // Checks use Java assertions in UiTest.main without a JUnit runtime.
+    dependsOn uiTest
+    failOnNoDiscoveredTests = false
+}
+jar { from 'LICENSE' }
+sourcesJar { from 'LICENSE' }

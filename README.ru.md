@@ -1,5 +1,9 @@
 # SPUI · SniffSniff Studio UI
 
+<img src="src/main/resources/assets/spui/icon.png" width="96" alt="SPUI">
+
+[Скачать SPUI 0.2.0 для Minecraft 26.3](https://github.com/SniffSniff-Studio/SPUI/raw/refs/heads/main/dist/spui-0.2.0%2B26.3.jar)
+
 [English](README.md) · **Русский**
 
 Клиентская UI-библиотека для Minecraft 26.3, Java 25 и Fabric Loader 0.19.5. Версия 0.2.0. Поддерживается только Minecraft 26.3.

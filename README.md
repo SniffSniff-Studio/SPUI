@@ -1,5 +1,9 @@
 # SPUI · SniffSniff Studio UI
 
+<img src="src/main/resources/assets/spui/icon.png" width="96" alt="SPUI">
+
+[Download SPUI 0.2.0 for Minecraft 26.3](https://github.com/SniffSniff-Studio/SPUI/raw/refs/heads/main/dist/spui-0.2.0%2B26.3.jar)
+
 **English** · [Русский](README.ru.md)
 
 SPUI is a client-side UI library for Fabric mods. Build Minecraft screens from Java components, arrange them in nested containers and handle input through callbacks.

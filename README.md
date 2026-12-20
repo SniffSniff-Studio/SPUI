@@ -69,6 +69,28 @@ For custom drawing, use `new CustomComponent((g,n) -> g.box(n.x,n.y,n.w,n.h,5,0x
 
 See [Demo.java](src/main/java/studio/sniffsniff/spui/Demo.java) for a complete example.
 
+## Embedding in a mod
+
+This integration branch exposes experimental Layout.PanelScreen, Flow, Field, Range and ScrollPane APIs. Use JDK 25 and Fabric Loom 1.17.21. Add `includeBuild('../SPUI-integration')` to settings.gradle, then add the following to build.gradle.
+
+```groovy
+configurations { embeddedUi { transitive = false } }
+dependencies {
+    clientImplementation 'studio.sniffsniff:spui:0.1.0+26.3'
+    embeddedUi 'studio.sniffsniff:spui:0.1.0+26.3'
+}
+jar {
+    dependsOn configurations.embeddedUi
+    from({ configurations.embeddedUi.collect { zipTree(it) } }) {
+        include 'studio/sniffsniff/spui/**', 'LICENSE'
+        exclude '**/Demo*.class'
+        rename 'LICENSE', 'LICENSE_SPUI.txt'
+    }
+}
+```
+
+Use implementation instead of clientImplementation for unsplit projects. Embedded builds must omit spui from depends and do not require a separate installation. The demo entrypoint is excluded.
+
 ## License
 
 [MIT](LICENSE) © 2026 DaPoT. The Gradle Wrapper is distributed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).

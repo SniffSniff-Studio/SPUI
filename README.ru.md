@@ -47,6 +47,28 @@ Ui хранит дерево Node, фокус, захват мыши и тему
 
 Полный пример находится в Demo.java.
 
+## Встраивание в мод
+
+Ветка интеграции предоставляет экспериментальные Layout.PanelScreen, Flow, Field, Range и ScrollPane. Используйте JDK 25. Пример для Fabric Loom 1.17.21. В settings.gradle добавьте `includeBuild('../SPUI-integration')`. В build.gradle подключите артефакт без транзитивных зависимостей.
+
+```groovy
+configurations { embeddedUi { transitive = false } }
+dependencies {
+    clientImplementation 'studio.sniffsniff:spui:0.1.0+26.3'
+    embeddedUi 'studio.sniffsniff:spui:0.1.0+26.3'
+}
+jar {
+    dependsOn configurations.embeddedUi
+    from({ configurations.embeddedUi.collect { zipTree(it) } }) {
+        include 'studio/sniffsniff/spui/**', 'LICENSE'
+        exclude '**/Demo*.class'
+        rename 'LICENSE', 'LICENSE_SPUI.txt'
+    }
+}
+```
+
+Для проекта без разделения исходников замените clientImplementation на implementation. При встраивании не добавляйте spui в depends, не устанавливайте отдельный JAR. Демо и его точка входа исключены.
+
 ## Лицензия
 
 SPUI распространяется под лицензией [MIT](LICENSE). © 2026 DaPoT.

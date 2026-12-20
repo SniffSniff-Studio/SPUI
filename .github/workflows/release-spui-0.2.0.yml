@@ -18,7 +18,7 @@ jobs:
         run: |
           set -eu
           jar='spui-0.2.0+26.3.jar'
-          gh api "repos/$GH_REPO/contents/dist/spui-0.2.0%2B26.3.jar?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > "$jar"
+          gh api "repos/$GH_REPO/contents/dist/spui-0.2.0%2B26.3.jar?ref=$GITHUB_SHA" --jq .content | base64 --decode > "$jar"
           echo "f4ca7107e2eb0e43575c779438be588709d4e28372051251f50800bb012d927d  $jar" | sha256sum -c -
           gh release create v0.2.0 "$jar" --target "$GITHUB_SHA" --title 'SPUI 0.2.0 — Minecraft 26.3' --notes 'Fabric · Minecraft 26.3 · Java 25 · Fabric Loader 0.19.5+
 

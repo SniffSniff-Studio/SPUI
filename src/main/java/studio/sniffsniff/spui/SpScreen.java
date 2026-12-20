@@ -1,5 +1,7 @@
 package studio.sniffsniff.spui;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.*;
@@ -21,19 +23,35 @@ public class SpScreen extends Screen {
     }
     @Override public void removed() { ui.blur(); super.removed(); }
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice) {
-        return e.button()==0 && ui.down(e.x(),e.y());
+        return e.button()==InputConstants.MOUSE_BUTTON_LEFT && ui.down(e.x(),e.y());
     }
     @Override public boolean mouseReleased(MouseButtonEvent e) {
-        return e.button()==0 && ui.up(e.x(),e.y());
+        return e.button()==InputConstants.MOUSE_BUTTON_LEFT && ui.up(e.x(),e.y());
     }
     @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy) {
-        return e.button()==0 && ui.drag(e.x(),e.y());
+        return e.button()==InputConstants.MOUSE_BUTTON_LEFT && ui.drag(e.x(),e.y());
     }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy) {
         return ui.scroll(x,y,dy);
     }
     @Override public boolean keyPressed(KeyEvent e) {
-        return ui.key(e.key(),(e.modifiers()&1)!=0) || super.keyPressed(e);
+        // Translate Minecraft scancodes to the platform-independent Ui key IDs.
+        int key=switch(e.key()){
+            case InputConstants.KEY_SPACE -> 32;
+            case InputConstants.KEY_ESCAPE -> 256;
+            case InputConstants.KEY_RETURN,InputConstants.KEY_NUMPADENTER -> 257;
+            case InputConstants.KEY_TAB -> 258;
+            case InputConstants.KEY_BACKSPACE -> 259;
+            case InputConstants.KEY_DELETE -> 261;
+            case InputConstants.KEY_RIGHT -> 262;
+            case InputConstants.KEY_LEFT -> 263;
+            case InputConstants.KEY_DOWN -> 264;
+            case InputConstants.KEY_UP -> 265;
+            case InputConstants.KEY_HOME -> 268;
+            case InputConstants.KEY_END -> 269;
+            default -> -1;
+        };
+        return (key!=-1 && ui.key(key,e.hasShiftDown())) || super.keyPressed(e);
     }
     @Override public boolean charTyped(CharacterEvent e) { return ui.type(e.codepoint()); }
 

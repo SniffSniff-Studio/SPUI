@@ -1,5 +1,7 @@
 package studio.sniffsniff.spui;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.*;
@@ -265,8 +267,8 @@ public final class Layout {
         public boolean canFocus(FocusSource source){return active;}
         protected int determineHorizontalContentSize(Sizing s){return Minecraft.getInstance().font.width(message)+12;}
         public void onPress(){if(active)handler.accept(this);}
-        public boolean onMouseDown(MouseButtonEvent e,boolean twice){if(e.button()!=0||!active)return false;onPress();return true;}
-        public boolean onKeyPress(KeyEvent e){if(e.key()!=257&&e.key()!=32)return false;onPress();return true;}
+        public boolean onMouseDown(MouseButtonEvent e,boolean twice){if(e.button()!=InputConstants.MOUSE_BUTTON_LEFT||!active)return false;onPress();return true;}
+        public boolean onKeyPress(KeyEvent e){if(!e.isSelection())return false;onPress();return true;}
         public void renderContents(GuiGraphicsExtractor g,int mx,int my,float delta){
             g.centeredText(Minecraft.getInstance().font,message,x+width/2,y+(height-9)/2,-1);
         }
@@ -300,7 +302,7 @@ public final class Layout {
         private void pointer(double x){update(min+Math.clamp(x/track,0,1)*(max-min),false);}
         public boolean canFocus(FocusSource source){return true;}
         public boolean onMouseDown(MouseButtonEvent e,boolean twice){
-            if(e.button()!=0)return false;
+            if(e.button()!=InputConstants.MOUSE_BUTTON_LEFT)return false;
             dragging=true;pointer(e.x());return true;
         }
         public boolean onMouseDrag(MouseButtonEvent e,double dx,double dy){
@@ -314,8 +316,8 @@ public final class Layout {
             update(value+step*amount,true);return true;
         }
         public boolean onKeyPress(KeyEvent e){
-            if(e.key()!=263&&e.key()!=262)return false;
-            update(value+(e.key()==262?step:-step),true);return true;
+            if(!e.isLeft()&&!e.isRight())return false;
+            update(value+(e.isRight()?step:-step),true);return true;
         }
     }
     public static class Field extends Element {
@@ -443,11 +445,11 @@ public final class Layout {
         public boolean keyPressed(KeyEvent e){
             Element scope=root;
             for(Element n:root.nodes)if(n instanceof Overlay<?>)scope=n;
-            if(e.key()==256&&scope!=root){scope.remove();select(null);return true;}
-            if(e.key()==258){
+            if(e.isEscape()&&scope!=root){scope.remove();select(null);return true;}
+            if(e.isCycleFocus()){
                 var targets=new ArrayList<Element>();collect(scope,targets);
                 if(!targets.isEmpty()){
-                    boolean back=(e.modifiers()&1)!=0;
+                    boolean back=e.hasShiftDown();
                     int i=back&&focus==null?0:targets.indexOf(focus);
                     select(targets.get(Math.floorMod(i+(back?-1:1),targets.size())));return true;
                 }

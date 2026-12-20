@@ -2,7 +2,17 @@
 
 [English](README.md) · **Русский**
 
-Клиентская UI-библиотека для Minecraft 26.3, Java 25 и Fabric Loader 0.19.5. Версия 0.1.0. Совместимость с другими версиями Minecraft и с отдельными модами не проверена.
+Клиентская UI-библиотека для Minecraft 26.3, Java 25 и Fabric Loader 0.19.5. Версия 0.2.0. Поддерживается только Minecraft 26.3.
+
+## Что изменилось в 0.2.0
+
+- Исправлена обработка кликов и клавиатуры Minecraft 26.3. Для собственных обработчиков используйте `InputConstants.MOUSE_BUTTON_LEFT`, `KeyEvent.isSelection()` и `KeyEvent.hasShiftDown()`. Старые числовые коды GLFW здесь не подходят.
+- Добавлен [Layout](src/main/java/studio/sniffsniff/spui/Layout.java) для экранов с форматированными строками Minecraft, прокруткой, всплывающими панелями и текстурами из девяти сегментов.
+- Можно подключать библиотеку отдельным модом или встраивать её в JAR. Выберите один способ.
+
+### Выбор API
+
+Для простых экранов используйте `SpScreen` и дерево `Ui.Node`. Для нативного ввода наследуйте `Layout.PanelScreen` и заполните `build(Layout.Flow root)`. Эти деревья компонентов несовместимы друг с другом. У `Layout.Field` внутри стандартный Minecraft EditBox с выделением и буфером обмена. `Layout.Range` поддерживает минимум, максимум, шаг и отдельный обработчик завершения изменения. API Layout пока экспериментальный.
 
 ## Сборка
 
@@ -12,7 +22,7 @@
 
 ## Подключение
 
-Скопируйте spui-0.1.0+26.3.jar в libs клиентского проекта Fabric Loom для 26.3. В dependencies добавьте `implementation files('libs/spui-0.1.0+26.3.jar')`. В depends файла fabric.mod.json укажите `"spui": ">=0.1.0"` и установите отдельный JAR SPUI в mods клиента. Не помещайте классы интерфейса в серверную точку входа.
+Скопируйте spui-0.2.0+26.3.jar в libs клиентского проекта Fabric Loom для 26.3. В dependencies добавьте `implementation files('libs/spui-0.2.0+26.3.jar')`. В depends файла fabric.mod.json укажите `"spui": ">=0.2.0"` и установите отдельный JAR SPUI в mods клиента. Не помещайте классы интерфейса в серверную точку входа.
 
 Пример из клиентского обработчика в потоке игры
 
@@ -35,7 +45,7 @@ Minecraft.getInstance().gui.setScreen(new SpScreen("Пример", ui));
 
 ## Архитектура и расширение
 
-Ui хранит дерево Node, фокус, захват мыши и тему конкретного экрана. SpScreen передаёт события игрового клиента, сохраняет состояние при изменении окна и освобождает захват при закрытии. Painter реализует Canvas через GuiGraphicsExtractor. При переносе на другую версию проверьте SpScreen, Demo, сборку и метаданные Fabric. Ядро Ui не импортирует Minecraft.
+Ui хранит дерево Node, фокус, захват мыши и тему конкретного экрана. SpScreen передаёт события игрового клиента, сохраняет состояние при изменении окна и освобождает захват при закрытии. Painter реализует Canvas через GuiGraphicsExtractor. При переносе на другую версию проверьте SpScreen, Layout, Demo, сборку и метаданные Fabric. Ядро Ui не импортирует Minecraft.
 
 - column и row размещают элементы по вертикали и горизонтали. grid(2, ...) создаёт две колонки, flow переносит элементы, overlay рисует слои в порядке добавления. Верхний узел под курсором получает событие первым.
 - У Group есть panel(), scroll(), spacing(внутренний отступ, промежуток) и align(Align.CENTER). Для вложенной прокрутки задайте ограниченную высоту. Размеры задаются в логических пикселях GUI через size(ширина, высота). Нулевая ширина занимает свободное место, нулевая высота группы вычисляется по содержимому. margin задаёт внешний отступ.
@@ -49,13 +59,13 @@ Ui хранит дерево Node, фокус, захват мыши и тему
 
 ## Встраивание в мод
 
-Ветка интеграции предоставляет экспериментальные Layout.PanelScreen, Flow, Field, Range и ScrollPane. Используйте JDK 25. Пример для Fabric Loom 1.17.21. В settings.gradle добавьте `includeBuild('../SPUI-integration')`. В build.gradle подключите артефакт без транзитивных зависимостей.
+SPUI предоставляет экспериментальные Layout.PanelScreen, Flow, Field, Range и ScrollPane. Используйте JDK 25. Пример для Fabric Loom 1.17.21. В settings.gradle добавьте `includeBuild('../SPUI')`. В build.gradle подключите артефакт без транзитивных зависимостей.
 
 ```groovy
 configurations { embeddedUi { transitive = false } }
 dependencies {
-    clientImplementation 'studio.sniffsniff:spui:0.1.0+26.3'
-    embeddedUi 'studio.sniffsniff:spui:0.1.0+26.3'
+    clientImplementation 'studio.sniffsniff:spui:0.2.0+26.3'
+    embeddedUi 'studio.sniffsniff:spui:0.2.0+26.3'
 }
 jar {
     dependsOn configurations.embeddedUi

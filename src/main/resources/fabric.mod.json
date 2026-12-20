@@ -1,8 +1,10 @@
 {
   "schemaVersion": 1,
   "id": "spui",
-  "version": "0.1.0+26.3",
+  "version": "0.2.0+26.3",
   "name": "SniffSniff Studio UI",
+  "description": "Client-side UI components, layouts and native input for Minecraft 26.3.",
+  "contact": {"sources": "https://github.com/dapot22/SPUI"},
   "environment": "client",
   "entrypoints": {"client": ["studio.sniffsniff.spui.Demo"]},
   "license": "MIT",

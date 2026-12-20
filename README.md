@@ -4,7 +4,17 @@
 
 SPUI is a client-side UI library for Fabric mods. Build Minecraft screens from Java components, arrange them in nested containers and handle input through callbacks.
 
-Version 0.1.0 targets Minecraft 26.3, Java 25 and Fabric Loader 0.19.5. Other Minecraft versions and integrations with individual mods have not been tested.
+Version 0.2.0 targets Minecraft 26.3, Java 25 and Fabric Loader 0.19.5. This build targets Minecraft 26.3 only.
+
+## What's new in 0.2.0
+
+- Fixed mouse and keyboard handling for Minecraft 26.3. Use `InputConstants.MOUSE_BUTTON_LEFT`, `KeyEvent.isSelection()` and `KeyEvent.hasShiftDown()` in custom handlers. Legacy GLFW numeric codes are incompatible.
+- Added [Layout](src/main/java/studio/sniffsniff/spui/Layout.java) for styled Minecraft text, scrolling, overlays and nine-patch textures.
+- Choose one installation method per mod: standalone or embedded.
+
+### Choosing an API
+
+Use `SpScreen` with a `Ui.Node` tree for lightweight screens. For native input, extend `Layout.PanelScreen` and implement `build(Layout.Flow root)`. The two trees use different node types. `Layout.Field` wraps Minecraft's EditBox for selection and clipboard support. `Layout.Range` supports minimum, maximum, step and a separate commit callback. Layout is experimental.
 
 ## Build and preview
 
@@ -16,15 +26,15 @@ Run `./gradlew runClient -Psmoke` to exercise input handlers and resizing inside
 
 ## Add SPUI to a mod
 
-Copy `spui-0.1.0+26.3.jar` into the client project's `libs` directory. Add the following dependency to the Fabric Loom build for 26.3.
+Copy `spui-0.2.0+26.3.jar` into the client project's `libs` directory. Add the following dependency to the Fabric Loom build for 26.3.
 
 ```groovy
 dependencies {
-    implementation files('libs/spui-0.1.0+26.3.jar')
+    implementation files('libs/spui-0.2.0+26.3.jar')
 }
 ```
 
-Add `"spui": ">=0.1.0"` to the `depends` object in `fabric.mod.json`. Install the separate library JAR in the client's `mods` directory. Keep screen code out of server entry points.
+Add `"spui": ">=0.2.0"` to the `depends` object in `fabric.mod.json`. Install the separate library JAR in the client's `mods` directory. Keep screen code out of server entry points.
 
 ## Create a screen
 
@@ -61,7 +71,7 @@ class Example {
 
 ## Architecture and styling
 
-Each Ui owns its Node tree, focus, pointer capture and theme. SpScreen forwards Minecraft events, preserves state on resize and releases capture on close. Its Painter implements Canvas with GuiGraphicsExtractor. The Ui core has no Minecraft imports. When porting, review SpScreen, Demo, the build and Fabric metadata.
+Each Ui owns its Node tree, focus, pointer capture and theme. SpScreen forwards Minecraft events, preserves state on resize and releases capture on close. Its Painter implements Canvas with GuiGraphicsExtractor. The Ui core has no Minecraft imports. When porting, review SpScreen, Layout, Demo, the build and Fabric metadata.
 
 Choose Theme.DARK, Theme.LIGHT or a custom Theme with ARGB colors and a corner radius. Apply `style(theme)` to a subtree. The hover value animates between 0 and 1. Screens fade in over 200 ms.
 
@@ -71,13 +81,13 @@ See [Demo.java](src/main/java/studio/sniffsniff/spui/Demo.java) for a complete e
 
 ## Embedding in a mod
 
-This integration branch exposes experimental Layout.PanelScreen, Flow, Field, Range and ScrollPane APIs. Use JDK 25 and Fabric Loom 1.17.21. Add `includeBuild('../SPUI-integration')` to settings.gradle, then add the following to build.gradle.
+SPUI exposes experimental Layout.PanelScreen, Flow, Field, Range and ScrollPane APIs. Use JDK 25 and Fabric Loom 1.17.21. Add `includeBuild('../SPUI')` to settings.gradle, then add the following to build.gradle.
 
 ```groovy
 configurations { embeddedUi { transitive = false } }
 dependencies {
-    clientImplementation 'studio.sniffsniff:spui:0.1.0+26.3'
-    embeddedUi 'studio.sniffsniff:spui:0.1.0+26.3'
+    clientImplementation 'studio.sniffsniff:spui:0.2.0+26.3'
+    embeddedUi 'studio.sniffsniff:spui:0.2.0+26.3'
 }
 jar {
     dependsOn configurations.embeddedUi

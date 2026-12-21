@@ -1,13 +1,12 @@
 package studio.sniffsniff.spui;
 
-import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.input.*;
+
 import static studio.sniffsniff.spui.Ui.*;
 
 public final class Demo implements ClientModInitializer {
@@ -28,77 +27,62 @@ public final class Demo implements ClientModInitializer {
                     client.gui.setScreen(screen());
                 }
                 if(smoke && client.gui.screen() instanceof SpScreen && ++frames==30) {
-                    verify();
+                    DemoChecks.verify();
                     System.out.println("SPUI client smoke checks passed");
                     client.stop();
                 }
             });
         }
     }
-    private static void verify() {
-        Ui ui=new Ui(column().scroll());
-        Switch light=new Switch("Light",false,v->ui.theme=v?Theme.LIGHT:Theme.DARK);
-        TextBox box=new TextBox("",s->{});
-        Slider slider=new Slider(0,v->{});
-        Dropdown menu=new Dropdown(List.of("A","B"),0,i->{});
-        ui.root.add(light).add(box).add(slider).add(menu).add(new Spacer(300));
-        SpScreen screen=new SpScreen("Test",ui);
-        screen.init(250,160);
-        MouseButtonInfo left=new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0);
-        MouseButtonEvent click=new MouseButtonEvent(8,8,left);
-        int[] presses = {0};
-        var panel = new Layout.PanelScreen(net.minecraft.network.chat.Component.literal("Input test")) {
-            @Override protected void build(Layout.Flow root) {
-                root.child(new Layout.Action(net.minecraft.network.chat.Component.literal("Test"),
-                        action -> presses[0]++).horizontalSizing(Layout.Sizing.fill(100)));
-            }
-        };
-        panel.init(250,160);
-        panel.mouseClicked(new MouseButtonEvent(8,8,
-                new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT,0)),false);
-        if(presses[0]!=0) throw new AssertionError("secondary click activated action");
-        panel.mouseClicked(click,false);
-        panel.mouseReleased(click);
-        if(presses[0]!=1) throw new AssertionError("primary click");
-        panel.keyPressed(new KeyEvent(InputConstants.KEY_RETURN,0,0));
-        if(presses[0]!=2) throw new AssertionError("keyboard activation");
-        if(!screen.mouseClicked(click,false) || !screen.mouseReleased(click) || ui.theme!=Theme.LIGHT)
-            throw new AssertionError("switch");
-        screen.keyPressed(new KeyEvent(InputConstants.KEY_TAB,0,0));
-        screen.charTyped(new CharacterEvent('Я'));
-        if(!box.value().equals("Я")) throw new AssertionError("input");
-        screen.mouseClicked(new MouseButtonEvent(10,slider.y+5,left),false);
-        MouseButtonEvent end=new MouseButtonEvent(260,slider.y+5,left);
-        screen.mouseDragged(end,250,0);
-        screen.mouseReleased(end);
-        if(slider.value!=1) throw new AssertionError("slider");
-        for(int key:new int[]{InputConstants.KEY_TAB,InputConstants.KEY_RETURN,InputConstants.KEY_DOWN,InputConstants.KEY_RETURN}) screen.keyPressed(new KeyEvent(key,0,0));
-        if(menu.index()!=1 || !screen.mouseScrolled(20,30,0,-1)) throw new AssertionError("dropdown/scroll");
-        screen.resize(320,220);
-        if(box.w!=315 || !box.value().equals("Я")) throw new AssertionError("resize");
-    }
+    private static final Theme OCEAN = Theme.builder()
+            .background(0xff091822).panel(0xff112e42).border(0xff386079)
+            .hover(0xff315772).pressed(0xff187568).accent(0xff68ead2)
+            .padding(6).radius(6).sliderThumb(12).build();
+
     public static SpScreen screen() {
-        Group page=column().spacing(12,6).scroll().align(Align.CENTER);
-        Ui ui=new Ui(page);
-        Label status=new Label("Ready");
-        ProgressBar progress=new ProgressBar(.65);
-        Group card=column(
-            new CustomComponent((g,n)->{
-                g.box(n.x,n.y,n.w,n.h,6,0xff207975,0xff244168);
-                g.text("SPUI    /    Studio controls",n.x+10,n.y+9,0xffffffff);
-            }).size(0,28),
-            new Label("Display name"),
-            new TextBox("SniffSniff",s->status.value=s),
-            row(new Checkbox("Hints",true,v->status.value="Hints: "+v),
-                new Switch("Light",false,v->ui.theme=v?Theme.LIGHT:Theme.DARK)),
-            new Divider(), new Label("Intensity"),
-            new Slider(.65,v->progress.value=v), progress,
-            new Dropdown(List.of("Compact","Comfortable","Wide"),1,i->status.value="Preset "+(i+1)),
-            status,
-            grid(2,new Button("Apply",()->status.value="Applied"),
-                new Button("Done",()->net.minecraft.client.Minecraft.getInstance().gui.setScreen(null)))
-        ).spacing(12,5).panel();
-        page.add(card.size(300,0));
-        return new SpScreen("SPUI",ui);
+        ScrollContainer page = new ScrollContainer();
+        page.spacing(12, 6).align(Align.CENTER);
+        Ui ui = new Ui(page, OCEAN);
+        Label status = new Label("Ready");
+        Panel card = new Panel();
+        card.spacing(12, 5).size(300, 0);
+        card.add(new Banner(), profile(ui, status), new Divider(),
+                intensity(), presets(status), status, actions(status));
+        page.add(card);
+        return new SpScreen("SPUI", ui);
+    }
+
+    private static Group profile(Ui ui, Label status) {
+        TextBox name = new TextBox("SniffSniff", text -> status.value = text);
+        Checkbox hints = new Checkbox("Hints", true, enabled -> status.value = "Hints: " + enabled);
+        Switch light = new Switch("Light", false, enabled -> ui.theme = enabled ? Theme.LIGHT : OCEAN);
+        return column(new Label("Display name"), name, row(hints, light));
+    }
+
+    private static Group intensity() {
+        ProgressBar meter = new ProgressBar(.65);
+        Slider input = new Slider(.65, value -> meter.value = value);
+        return column(new Label("Intensity"), input, meter);
+    }
+
+    private static Dropdown presets(Label status) {
+        List<String> names = List.of("Compact", "Comfortable", "Wide");
+        return new Dropdown(names, 1, index -> status.value = names.get(index));
+    }
+
+    private static Group actions(Label status) {
+        Button apply = new Button("Apply", () -> status.value = "Applied");
+        apply.style(OCEAN.toBuilder().control(0xff156052).build());
+        Button close = new Button("Done", () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(null));
+        return grid(2, apply, close);
+    }
+
+    private static final class Banner extends Node {
+        Banner() { height = 28; }
+
+        @Override public void paint(Canvas canvas, Theme style) {
+            canvas.box(x, y, w, h, style.radius(), style.control(), style.panel());
+            canvas.text("SPUI    /    Studio controls", x + style.padding(), y + 9, style.ink());
+        }
     }
 }

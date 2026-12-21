@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "spui",
-  "version": "0.2.0+26.3",
+  "version": "0.3.0+26.3",
   "name": "SniffSniff Studio UI",
   "icon": "assets/spui/icon.png",
   "description": "Client-side UI components, layouts and native input for Minecraft 26.3.",

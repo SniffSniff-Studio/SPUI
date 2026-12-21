@@ -1,0 +1,28 @@
+name: Publish SPUI 0.3.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-spui-0.3.0.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and publish tested files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          echo '3fe2224bcae469c768be374f85f94aa7e8a139a16e81df24880394bf53f807ab  dist/spui-0.3.0+26.3.jar' | sha256sum -c -
+          echo '40aec9f18eca817044c4f74d0b506057b7bb5d077746864b1c0adcdd942f0e49  dist/SPUI-0.3.0-26.3-source.zip' | sha256sum -c -
+          gh release create v0.3.0 dist/spui-0.3.0+26.3.jar dist/SPUI-0.3.0-26.3-source.zip --target "$GITHUB_SHA" --title 'SPUI 0.3.0 — Minecraft 26.3' --notes 'Fabric Loader 0.19.5+ · Java 25 · MIT
+
+          Install the JAR for standalone use. This release adds Panel, ScrollContainer, inherited styles and a new demo. Replace Group.panel() and Group.scroll() before recompiling. [Migration guide](https://github.com/SniffSniff-Studio/SPUI/blob/v0.3.0/docs/Guide.md)
+
+          Для отдельной установки скачайте JAR. Добавлены Panel, ScrollContainer, наследование стилей и новое демо. Перед пересборкой замените Group.panel() и Group.scroll(). [Руководство по миграции](https://github.com/SniffSniff-Studio/SPUI/blob/v0.3.0/docs/Guide.ru.md)'

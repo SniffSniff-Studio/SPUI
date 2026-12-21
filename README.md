@@ -2,19 +2,11 @@
 
 <img src="src/main/resources/assets/spui/icon.png" width="96" alt="SPUI">
 
-[Download SPUI 0.2.0 for Minecraft 26.3](https://github.com/SniffSniff-Studio/SPUI/raw/refs/heads/main/dist/spui-0.2.0%2B26.3.jar)
+**English · [Русский](README.ru.md)**
 
-**English** · [Русский](README.ru.md)
+Client UI library for Minecraft 26.3, Fabric Loader 0.19.5 and Java 25. Version 0.3.0 introduces distinct containers, inherited palettes and a custom component example.
 
-SPUI is a client-side UI library for Fabric mods. Build Minecraft screens from Java components, arrange them in nested containers and handle input through callbacks.
-
-Version 0.2.0 targets Minecraft 26.3, Java 25 and Fabric Loader 0.19.5. This build targets Minecraft 26.3 only.
-
-## What's new in 0.2.0
-
-- Fixed mouse and keyboard handling for Minecraft 26.3. Use `InputConstants.MOUSE_BUTTON_LEFT`, `KeyEvent.isSelection()` and `KeyEvent.hasShiftDown()` in custom handlers. Legacy GLFW numeric codes are incompatible.
-- Added [Layout](src/main/java/studio/sniffsniff/spui/Layout.java) for styled Minecraft text, scrolling, overlays and nine-patch textures.
-- Choose one installation method per mod: standalone or embedded.
+[Guide and migration](docs/Guide.md) · [Test report](docs/Tests.md)
 
 ### Choosing an API
 
@@ -30,15 +22,15 @@ Run `./gradlew runClient -Psmoke` to exercise input handlers and resizing inside
 
 ## Add SPUI to a mod
 
-Copy `spui-0.2.0+26.3.jar` into the client project's `libs` directory. Add the following dependency to the Fabric Loom build for 26.3.
+Copy `spui-0.3.0+26.3.jar` into the client project's `libs` directory. Add the following dependency to the Fabric Loom build for 26.3.
 
 ```groovy
 dependencies {
-    implementation files('libs/spui-0.2.0+26.3.jar')
+    implementation files('libs/spui-0.3.0+26.3.jar')
 }
 ```
 
-Add `"spui": ">=0.2.0"` to the `depends` object in `fabric.mod.json`. Install the separate library JAR in the client's `mods` directory. Keep screen code out of server entry points.
+Add `"spui": ">=0.3.0 <0.4.0"` to the `depends` object in `fabric.mod.json`. Install the separate library JAR in the client's `mods` directory. Keep screen code out of server entry points.
 
 ## Create a screen
 
@@ -46,52 +38,49 @@ Call `Example.open()` on the Minecraft client thread.
 
 ```java
 import net.minecraft.client.Minecraft;
-import studio.sniffsniff.spui.*;
+import studio.sniffsniff.spui.SpScreen;
+import studio.sniffsniff.spui.Ui;
 import static studio.sniffsniff.spui.Ui.*;
 
-class Example {
-    static void open() {
-        Label message = new Label("Enter a name");
-        TextBox name = new TextBox("", s -> message.value = s);
-        Group body = column(message, name,
-            row(new Button("Clear label", () -> message.value = ""),
-                new Button("Close", () -> Minecraft.getInstance().gui.setScreen(null))))
-            .panel().spacing(12, 6);
-        Ui ui = new Ui(column(body.size(260, 0)).align(Align.CENTER).scroll());
-        ui.theme = Theme.DARK;
-        Minecraft.getInstance().gui.setScreen(new SpScreen("Example", ui));
+public final class Example {
+    public static void open() {
+        Theme ocean = Theme.builder()
+                .background(0xff091620).foreground(0xfff0f9ff)
+                .panel(0xff162534).control(0xff253c51)
+                .border(0xff436682).accent(0xff6af3c2)
+                .hover(0xff365879).pressed(0xff21584f)
+                .padding(6).radius(5).sliderThumb(12).build();
+        Label status = new Label("Ready");
+        Button apply = new Button("Apply", () -> status.value = "Applied");
+        apply.style(ocean.toBuilder().control(0xff16604a).build());
+        Button close = new Button("Close", () -> Minecraft.getInstance().gui.setScreen(null));
+        Panel card = new Panel();
+        card.spacing(12, 6).size(260, 0);
+        card.add(new Badge(), new TextBox("", text -> status.value = text),
+                status, row(apply, close));
+        ScrollContainer page = new ScrollContainer(card);
+        page.align(Align.CENTER);
+        Ui ui = new Ui(page, ocean);
+        Minecraft.getInstance().gui.setScreen(new SpScreen("Settings", ui));
+    }
+
+    private static final class Badge extends Node {
+        @Override public void paint(Canvas canvas, Theme style) {
+            canvas.text("Profile", x + style.padding(), y + 6, style.accent());
+        }
     }
 }
 ```
 
-## Components and layout
-
-- Use `column` and `row` for stacks, `grid(2, ...)` for two columns and `flow` for wrapping. In `overlay`, the last child is drawn on top and receives pointer hits first.
-- Configure a group with `panel()`, `scroll()`, `spacing(padding, gap)` and `align(Align.CENTER)`. Give nested scroll areas a bounded height. Sizes and margins use logical GUI pixels. With `size(width, height)`, zero width fills available space and zero group height fits the content.
-- Controls include Label, Button, Checkbox, Switch, TextBox, Slider, Dropdown, ProgressBar, Image, Divider and Spacer. Image accepts a resource identifier such as `studio:textures/gui/logo.png`. Dropdown takes a nonempty list and a zero-based index. It expands in place.
-- Slider and ProgressBar use values from 0 to 1. Connect them with `new Slider(0.5, v -> progress.value = v)`. Constructor callbacks receive changes directly.
-- Tab and Shift+Tab move focus. Enter and Space activate buttons. Arrow keys adjust sliders and navigate lists. Esc collapses the list. Wheel events pass to an outer scroll area at the inner boundary.
-- TextBox supports single-line Unicode input, Home, End, arrows, Delete and Backspace. Selection and clipboard operations are not implemented yet.
-
-## Architecture and styling
-
-Each Ui owns its Node tree, focus, pointer capture and theme. SpScreen forwards Minecraft events, preserves state on resize and releases capture on close. Its Painter implements Canvas with GuiGraphicsExtractor. The Ui core has no Minecraft imports. When porting, review SpScreen, Layout, Demo, the build and Fabric metadata.
-
-Choose Theme.DARK, Theme.LIGHT or a custom Theme with ARGB colors and a corner radius. Apply `style(theme)` to a subtree. The hover value animates between 0 and 1. Screens fade in over 200 ms.
-
-For custom drawing, use `new CustomComponent((g,n) -> g.box(n.x,n.y,n.w,n.h,5,0xff207975,0xff244168))`. For an interactive control, extend Node, set `focusable = true` and override paint, down, drag, up, key or type. Canvas clips drawing to node bounds. Pair each additional clip with pop.
-
-See [Demo.java](src/main/java/studio/sniffsniff/spui/Demo.java) for a complete example.
-
 ## Embedding in a mod
 
-SPUI exposes experimental Layout.PanelScreen, Flow, Field, Range and ScrollPane APIs. Use JDK 25 and Fabric Loom 1.17.21. Add `includeBuild('../SPUI')` to settings.gradle, then add the following to build.gradle.
+SPUI exposes experimental Layout.PanelScreen, Flow, Field, Range and ScrollPane APIs. Use JDK 25 and Fabric Loom 1.17.21. Add `includeBuild('../SPUI-26.3')` to settings.gradle, then add the following to build.gradle.
 
 ```groovy
 configurations { embeddedUi { transitive = false } }
 dependencies {
-    clientImplementation 'studio.sniffsniff:spui:0.2.0+26.3'
-    embeddedUi 'studio.sniffsniff:spui:0.2.0+26.3'
+    clientImplementation 'studio.sniffsniff:spui:0.3.0+26.3'
+    embeddedUi 'studio.sniffsniff:spui:0.3.0+26.3'
 }
 jar {
     dependsOn configurations.embeddedUi

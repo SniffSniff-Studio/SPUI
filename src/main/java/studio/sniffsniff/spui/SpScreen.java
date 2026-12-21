@@ -58,7 +58,6 @@ public class SpScreen extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor graphics,int mx,int my,float delta) {
         super.extractRenderState(graphics,mx,my,delta);
         long now=System.nanoTime();
-        ui.resize(width,height);
         graphics.fill(0,0,width,height,ui.theme.background());
         ui.render(new Painter(graphics),mx,my,(now-last)*1e-9);
         last=now;

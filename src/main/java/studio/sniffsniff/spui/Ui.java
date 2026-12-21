@@ -5,7 +5,57 @@ import java.util.function.*;
 
 /** Screen-local component tree. Coordinates are logical GUI pixels. */
 public final class Ui {
-    public record Theme(int background, int panel, int control, int accent, int ink, int radius) {
+    public record Theme(int background, int panel, int control, int accent, int ink, int radius,
+                        int border, int hover, int pressed, int padding, int sliderThumb) {
+        public Theme {
+            if (radius < 0 || padding < 0 || sliderThumb < 1)
+                throw new IllegalArgumentException("Invalid control dimensions");
+        }
+
+        public Theme(int background, int panel, int control, int accent, int ink, int radius) {
+            this(background, panel, control, accent, ink, radius, control,
+                    mix(control, accent, .22), mix(control, accent, .45), 4, 10);
+        }
+
+        public static Builder builder() { return DARK.toBuilder(); }
+        public Builder toBuilder() { return new Builder(this); }
+
+        public static final class Builder {
+            private int background, panel, control, accent, ink, radius;
+            private int border, hover, pressed, padding, sliderThumb;
+
+            private Builder(Theme base) {
+                background = base.background;
+                panel = base.panel;
+                control = base.control;
+                accent = base.accent;
+                ink = base.ink;
+                radius = base.radius;
+                border = base.border;
+                hover = base.hover;
+                pressed = base.pressed;
+                padding = base.padding;
+                sliderThumb = base.sliderThumb;
+            }
+
+            public Builder background(int value) { background = value; return this; }
+            public Builder panel(int value) { panel = value; return this; }
+            public Builder control(int value) { control = value; return this; }
+            public Builder accent(int value) { accent = value; return this; }
+            public Builder foreground(int value) { ink = value; return this; }
+            public Builder radius(int value) { radius = value; return this; }
+            public Builder border(int value) { border = value; return this; }
+            public Builder hover(int value) { hover = value; return this; }
+            public Builder pressed(int value) { pressed = value; return this; }
+            public Builder padding(int value) { padding = value; return this; }
+            public Builder sliderThumb(int value) { sliderThumb = value; return this; }
+
+            public Theme build() {
+                return new Theme(background, panel, control, accent, ink, radius,
+                        border, hover, pressed, padding, sliderThumb);
+            }
+        }
+
         public static final Theme DARK = new Theme(0xff101521,0xff1d2535,0xff344159,0xff54d9ba,0xfff4f7ff,5);
         public static final Theme LIGHT = new Theme(0xffe6eef7,0xffffffff,0xffdae4ef,0xff087465,0xff162236,5);
     }
@@ -29,7 +79,16 @@ public final class Ui {
         public boolean focusable, hovered, focused, pressed;
         public double hover;
         public Theme style;
+        Ui owner;
+        protected final Theme theme() {
+            for (Node node = this; node != null; node = node.parent) {
+                if (node.style != null) return node.style;
+                if (node.owner != null) return node.owner.theme;
+            }
+            return Theme.DARK;
+        }
         private Group parent;
+        public final Group parentNode() { return parent; }
         public Node size(int width,int height) { this.width=width; this.height=height; return this; }
         public Node margin(int m) { margin=Math.max(0,m); return this; }
         public Node style(Theme t) { style=t; return this; }
@@ -45,9 +104,10 @@ public final class Ui {
         public boolean key(int key) { return false; }
         public boolean type(int cp) { return false; }
         protected void surface(Canvas g,Theme t) {
-            if(focused) g.box(x,y,w,h,t.radius,t.accent,t.accent);
-            int i=focused?1:0;
-            int color=mix(t.control,t.accent,pressed?.45:hover*.22);
+            int edge = focused ? t.accent : t.border;
+            int i = focused || t.border != t.control ? 1 : 0;
+            if (i > 0) g.box(x,y,w,h,t.radius,edge,edge);
+            int color = pressed ? t.pressed : mix(t.control,t.hover,hover);
             g.box(x+i,y+i,w-i*2,h-i*2,t.radius,color,color);
         }
     }
@@ -56,8 +116,11 @@ public final class Ui {
     public static class Group extends Node {
         private final List<Node> children=new ArrayList<>();
         private final Layout layout;
-        private int columns=1, pad, gap=4, offset, limit;
-        private boolean scroll, panel;
+        private int columns=1, pad, gap=4;
+        protected int gutter() { return 0; }
+        public int offset() { return 0; }
+        protected void updateViewport() {}
+        protected final int contentHeight() { return arrange(w,false) + 2*pad; }
         private Align align=Align.START;
         public Group(Layout layout,Node... nodes) {
             this.layout=layout; height=0;
@@ -65,24 +128,25 @@ public final class Ui {
         }
         public Group add(Node n) {
             for(Node p=this;p!=null;p=p.parent) if(p==n) throw new IllegalArgumentException("Cycle");
-            if(n.parent!=null) throw new IllegalArgumentException("Already attached");
+            if(n.parent!=null || n.owner!=null) throw new IllegalArgumentException("Already attached");
             n.parent=this; children.add(n); return this;
         }
         public Group spacing(int pad,int gap) { this.pad=Math.max(0,pad); this.gap=Math.max(0,gap); return this; }
         public Group align(Align a) { align=a; return this; }
-        public Group panel() { panel=true; return this; }
-        public Group scroll() { scroll=true; return this; }
-        public int offset() { return offset; }
+        public Group add(Node... nodes) {
+            for (Node node : nodes) add(node);
+            return this;
+        }
+        public Group padding(int pixels) { return spacing(pixels, gap); }
         private int shift(int space) { return Math.max(0,space)*align.ordinal()/2; }
         public int measure(int aw) { return height>0?height:arrange(aw,false)+2*pad; }
         @Override void place(int a,int b,int c,int d) {
             super.place(a,b,c,d);
-            limit=scroll?Math.max(0,arrange(w,false)+2*pad-h):0;
-            offset=Math.clamp(offset,0,limit);
+            updateViewport();
             arrange(w,true);
         }
         private int arrange(int outer,boolean apply) {
-            int span=Math.max(0,outer-2*pad-(scroll?5:0));
+            int span=Math.max(0,outer-2*pad-gutter());
             int flex=0, free=span-gap*Math.max(0,children.size()-1);
             if(layout==Layout.ROW) for(Node n:children) {
                 if(n.width<=0) flex++;
@@ -106,15 +170,48 @@ public final class Ui {
                 int ch=n.measure(cw);
                 if(apply) {
                     int dy=layout==Layout.OVERLAY || layout==Layout.ROW?shift(h-2*pad-ch-2*m):0;
-                    n.place(x+pad+left+m+shift(cell-cw-2*m),y+pad+top+m-offset+dy,cw,ch);
+                    n.place(x+pad+left+m+shift(cell-cw-2*m),y+pad+top+m-offset()+dy,cw,ch);
                 }
                 if(layout!=Layout.OVERLAY) left+=cell+gap;
                 line=Math.max(line,ch+2*m); index++;
             }
             return top+line;
         }
-        public void paint(Canvas g,Theme t) {
-            if(panel) g.box(x,y,w,h,t.radius,t.panel,t.panel);
+    }
+
+    /** Decorates a layout without changing how its children are measured. */
+    public static class Panel extends Group {
+        public Panel(Node... children) { this(Layout.COLUMN, children); }
+        public Panel(Layout layout, Node... children) { super(layout, children); }
+
+        @Override public void paint(Canvas g, Theme t) {
+            g.box(x, y, w, h, t.radius, t.border, t.border);
+            g.box(x+1, y+1, w-2, h-2, Math.max(0,t.radius-1), t.panel, t.panel);
+        }
+    }
+
+    /** Vertical viewport. Nest a Panel inside it for scrolling cards. */
+    public static class ScrollContainer extends Group {
+        private int offset, limit;
+
+        public ScrollContainer(Node... children) { this(Layout.COLUMN, children); }
+        public ScrollContainer(Layout layout, Node... children) { super(layout, children); }
+
+        @Override protected int gutter() { return 5; }
+        @Override public int offset() { return offset; }
+        @Override protected void updateViewport() {
+            limit = Math.max(0, contentHeight()-h);
+            offset = Math.clamp(offset, 0, limit);
+        }
+
+        private boolean move(long amount) {
+            int next = Math.clamp(offset + amount, 0, limit);
+            if (next == offset) return false;
+            offset = next;
+            return true;
+        }
+
+        @Override public void paint(Canvas g,Theme t) {
             if(limit>0) {
                 int thumb=Math.min(h,Math.max(6,(int)((long)h*h/(h+limit))));
                 g.box(x+w-4,y+(h-thumb)*offset/limit,3,thumb,1,t.accent,t.accent);
@@ -189,16 +286,18 @@ public final class Ui {
         }
         private void set(double v) { value=Math.clamp(v,0,1); change.accept(value); }
         public void down(double a,double b) { drag(a,b); }
-        public void drag(double a,double b) { set((a-x-5)/Math.max(1,w-10)); }
+        private int thumb() { return Math.min(theme().sliderThumb, Math.min(w,h)); }
+        public void drag(double a,double b) { set((a-x-thumb()/2.0)/Math.max(1,w-thumb())); }
         public boolean key(int k) {
             if(k!=263 && k!=262) return false;
             set(value+(k==262?.05:-.05)); return true;
         }
         public void paint(Canvas g,Theme t) {
             surface(g,t);
-            int pos=(int)(value*Math.max(0,w-10));
-            g.box(x+5,y+h/2-2,pos,4,2,t.accent,t.accent);
-            g.box(x+pos,y+h/2-5,10,10,5,t.ink,t.ink);
+            int thumb = Math.min(t.sliderThumb, Math.min(w,h));
+            int pos = (int)(value*(w-thumb));
+            g.box(x+thumb/2,y+h/2-2,pos,4,2,t.accent,t.accent);
+            g.box(x+pos,y+(h-thumb)/2,thumb,thumb,thumb/2,t.ink,t.ink);
         }
     }
     public static class TextBox extends Node {
@@ -233,7 +332,7 @@ public final class Ui {
         }
         public void paint(Canvas g,Theme t) {
             surface(g,t);
-            int dx=g.width(text.substring(0,cursor)), start=x+4-Math.max(0,dx-w+9);
+            int dx=g.width(text.substring(0,cursor)), start=x+t.padding-Math.max(0,dx-w+2*t.padding+1);
             g.text(text,start,y+(h-9)/2,t.ink);
             if(focused) g.box(start+dx,y+h/2-5,1,10,0,t.accent,t.accent);
         }
@@ -269,7 +368,7 @@ public final class Ui {
             return true;
         }
         public void paint(Canvas g,Theme t) {
-            surface(g,t); g.text(value,x+6,y+7,t.ink); g.text(open?"-":"+",x+w-12,y+7,t.ink);
+            surface(g,t); g.text(value,x+t.padding+2,y+7,t.ink); g.text(open?"-":"+",x+w-12,y+7,t.ink);
             if(open) for(int i=0;i<options.size();i++)
                 g.text(options.get(i),x+10,y+7+(i+1)*height,i==highlight?t.accent:t.ink);
         }
@@ -294,7 +393,13 @@ public final class Ui {
     public final Group root;
     private Node focus,capture;
     private int width,height;
-    public Ui(Group root) { this.root=root; }
+    public Ui(Group root) { this(root, Theme.DARK); }
+    public Ui(Group root, Theme theme) {
+        this.root = Objects.requireNonNull(root);
+        this.theme = Objects.requireNonNull(theme);
+        if (root.parentNode() != null || root.owner != null) throw new IllegalArgumentException("Root already attached");
+        root.owner = this;
+    }
     public void resize(int w,int h) { width=w; height=h; root.place(0,0,w,h); }
     private Node hit(Node n,double x,double y) {
         if(!n.contains(x,y)) return null;
@@ -312,6 +417,7 @@ public final class Ui {
         if(n!=null) n.focused=true;
     }
     public boolean down(double x,double y) {
+        if (capture != null) blur();
         Node n=hit(root,x,y);
         focus(n!=null && n.focusable?n:null);
         capture=focus;
@@ -333,9 +439,10 @@ public final class Ui {
         capture=null;
     }
     public boolean scroll(double x,double y,double delta) {
-        for(Node n=hit(root,x,y);n!=null;n=n.parent) if(n instanceof Group g && g.limit>0) {
-            int next=Math.clamp(g.offset-Math.round(delta*22),0,g.limit);
-            if(next!=g.offset) { g.offset=next; resize(width,height); return true; }
+        for(Node n=hit(root,x,y);n!=null;n=n.parent) if (n instanceof ScrollContainer viewport
+                && viewport.move(-Math.round(delta*22))) {
+            resize(width,height);
+            return true;
         }
         return false;
     }
@@ -350,9 +457,9 @@ public final class Ui {
             int i=focus==null && shift?0:nodes.indexOf(focus);
             focus(nodes.get(Math.floorMod(i+(shift?-1:1),nodes.size())));
             resize(width,height);
-            for(Node p=focus.parent;p!=null;p=p.parent) if(p instanceof Group g && g.scroll) {
+            for(Node p=focus.parent;p!=null;p=p.parent) if(p instanceof ScrollContainer g) {
                 int dy=focus.y<g.y?focus.y-g.y:Math.max(0,focus.y+focus.h-g.y-g.h);
-                g.offset+=dy; resize(width,height);
+                if (g.move(dy)) resize(width,height);
             }
             return true;
         }

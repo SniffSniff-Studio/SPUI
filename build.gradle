@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.17.21'
 }
 group = 'studio.sniffsniff'
-version = '0.2.0+26.3'
+version = '0.3.0+26.3'
 repositories { mavenCentral() }
 dependencies {
     minecraft 'com.mojang:minecraft:26.3'
@@ -36,3 +36,12 @@ test {
 }
 jar { from 'LICENSE' }
 sourcesJar { from 'LICENSE' }
+
+// Run the same pure-Java checks against packaged classes, without main output on the classpath.
+tasks.register('packagedUiTest', JavaExec) {
+    dependsOn testClasses, jar
+    classpath = files(sourceSets.test.output.classesDirs, tasks.jar.archiveFile)
+    mainClass = 'studio.sniffsniff.spui.UiTest'
+    enableAssertions = true
+}
+check.dependsOn packagedUiTest
